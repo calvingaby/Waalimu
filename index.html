@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0d1117"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Calvin Calls"/>
+<link rel="manifest" href="manifest.json"/>
+<title>Calvin Call Tracker</title>
+<style>
+:root{
+  --bg:#0d1117;--surface:#161b22;--border:#21262d;
+  --accent:#238636;--blue:#1f6feb;--warn:#d29922;
+  --text:#e6edf3;--muted:#7d8590;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+
+/* HEADER */
+.hdr{padding:14px 16px 10px;background:var(--bg);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.hdr-title{font-size:17px;font-weight:700}
+.hdr-title span{color:#79c0ff}
+.hdr-sub{font-size:11px;color:var(--muted);font-family:monospace;margin-top:2px}
+
+/* PROGRESS */
+.prog-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.prog-track{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),#39d353);border-radius:3px;transition:width .5s ease;width:0%}
+.prog-label{font-size:12px;font-family:monospace;color:var(--accent);font-weight:700;white-space:nowrap}
+
+/* FILTERS */
+.filter-row{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px}
+.filter-row::-webkit-scrollbar{display:none}
+.fbtn{flex-shrink:0;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer;font-family:monospace;transition:all .2s}
+.fbtn.active{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+
+/* SEARCH */
+.search-wrap{position:relative}
+.search-input{width:100%;padding:9px 32px 9px 34px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;-webkit-appearance:none}
+.search-input:focus{outline:none;border-color:var(--blue)}
+.search-input::placeholder{color:var(--muted)}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none}
+.search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;display:none;padding:2px 5px}
+
+/* RESULTS BAR */
+.results-bar{font-size:11px;color:var(--muted);padding:6px 16px 3px;font-family:monospace;display:flex;justify-content:space-between;align-items:center}
+.export-btn{font-size:11px;color:var(--blue);background:none;border:none;cursor:pointer;font-family:monospace}
+
+/* LIST */
+.list{overflow-y:auto;flex:1}
+
+/* PERSON CARD */
+.person-card{border-bottom:1px solid var(--border);padding:12px 16px;transition:background .15s}
+.person-card.called{background:rgba(35,134,54,.05)}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+.sn-name{display:flex;align-items:baseline;gap:8px;flex:1}
+.sn{font-size:11px;font-family:monospace;color:var(--muted);flex-shrink:0}
+.person-name{font-size:14px;font-weight:600;line-height:1.3}
+.called-badge{font-size:9px;font-family:monospace;color:var(--accent);background:rgba(35,134,54,.15);border:1px solid rgba(35,134,54,.3);padding:1px 6px;border-radius:10px;white-space:nowrap;flex-shrink:0}
+
+/* PHONES */
+.num-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.num-btn{display:flex;align-items:center;gap:5px;padding:6px 11px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:#79c0ff;font-size:12px;font-family:monospace;text-decoration:none;transition:all .2s;cursor:pointer}
+.num-btn:active{background:rgba(31,111,235,.15);border-color:var(--blue)}
+.num-btn.alt{color:var(--muted)}
+.no-phone{font-size:12px;color:var(--muted);font-family:monospace;padding:4px 0}
+
+/* NOTE + MARK ROW */
+.note-row{display:flex;align-items:flex-start;gap:6px}
+.note-input{flex:1;padding:7px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-family:system-ui;resize:none;min-height:34px;max-height:80px;overflow-y:auto}
+.note-input:focus{outline:none;border-color:var(--warn)}
+.note-input::placeholder{color:var(--muted);font-size:12px}
+.mark-btn{flex-shrink:0;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;background:rgba(35,134,54,.12);color:var(--accent);border:1px solid rgba(35,134,54,.3)}
+.mark-btn.marked{background:var(--accent);color:#000}
+
+.no-results{text-align:center;padding:40px 20px;color:var(--muted);font-size:14px}
+.main-screen{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+</style>
+</head>
+<body>
+<div class="main-screen">
+
+  <div class="hdr">
+    <div class="hdr-top">
+      <div>
+        <div class="hdr-title">📞 <span>Calvin</span> Call Tracker</div>
+        <div class="hdr-sub">Rows 570–626 · 57 customers</div>
+      </div>
+    </div>
+    <div class="prog-row">
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+      <div class="prog-label" id="progLabel">0 / 57 called</div>
+    </div>
+    <div class="filter-row">
+      <button class="fbtn active" onclick="setFilter('all')"      id="f-all">All (57)</button>
+      <button class="fbtn"        onclick="setFilter('uncalled')" id="f-uncalled">Not Called</button>
+      <button class="fbtn"        onclick="setFilter('called')"   id="f-called">✓ Called</button>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="searchInput" type="text"
+        placeholder="Search name or number…"
+        oninput="onSearch()" autocomplete="off" autocorrect="off" spellcheck="false"/>
+      <button class="search-clear" id="clearBtn" onclick="clearSearch()">×</button>
+    </div>
+  </div>
+
+  <div class="results-bar">
+    <span id="countTxt">Showing all 57 people</span>
+    <button class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+
+  <div class="list" id="peopleList"></div>
+</div>
+
+<script>
+// ── EXACT DATA — 57 people, rows 570–626 ─────────────────────────
+const PEOPLE = [
+  {sn:570,name:"BEATRICE MOROSSON KABEFU",      phones:["+255756254837","+255792100423"]},
+  {sn:571,name:"MWAKALAMBO SAMWEL ALFRED",       phones:["+255756349030"]},
+  {sn:572,name:"ADAM NKALANI MWAKAPALALA",       phones:["+255784630304","+255756350599"]},
+  {sn:573,name:"MARIAM NGUSWIGA MWALUTENDE",     phones:["+255756359899"]},
+  {sn:574,name:"GEORGE MWAKYUSA USWEGE",         phones:["+255756234854","+255756410605"]},
+  {sn:575,name:"TUKULAMBA JAMES KYAMBA",         phones:["+255756481292"]},
+  {sn:576,name:"MOSES KYANDO BENSON",            phones:["+255759878265","+255756489792"]},
+  {sn:577,name:"RICHARD PAUL KASUNGA",           phones:["+255756516208"]},
+  {sn:578,name:"ALLY SAJENTI MWANGOSI",          phones:["+255756520194"]},
+  {sn:579,name:"RUTH ANGUMBWIKE KALINGA",        phones:["+255756530561"]},
+  {sn:580,name:"GASTORY ANTONI MAYEMBA",         phones:["+255756563741"]},
+  {sn:581,name:"EDWIN KIMMOTILE MWALYAJE",       phones:["+255756587275"]},
+  {sn:582,name:"JAMES JOHN NYABUGEGE",           phones:["+255756603761"]},
+  {sn:583,name:"MSHANGILA, RICHARD NZINYANGWA",  phones:["+255756629392"]},
+  {sn:584,name:"AMOSI, IMANI SANGA",             phones:["+255756660505"]},
+  {sn:585,name:"ZAKAYO, MATRIDA PAUL",           phones:["+255756663340"]},
+  {sn:586,name:"MWAKASOLE, NEEMA WILLSON",       phones:["+255756675436"]},
+  {sn:587,name:"FADHILA MWANKWALE SOLOMON",      phones:["+255756707981"]},
+  {sn:588,name:"STEPHEN BEFORE MWABWAGILO",      phones:["+255756737380"]},
+  {sn:589,name:"WILFRED BERNAD MADATA",          phones:["+255787417784","+255756787051"]},
+  {sn:590,name:"LAZARUS MWAKIMBWALA PETER",      phones:["+255756797588"]},
+  {sn:591,name:"PETER KAKANAGA MWAKISUNGA",      phones:["+255787774397","+255756804569"]},
+  {sn:592,name:"REVOCATUS ROCK MTANI",           phones:["+255755824785","+255756834765"]},
+  {sn:593,name:"ADELA PASCAL KOMBOLE",           phones:["+255756855225"]},
+  {sn:594,name:"WILLIAM AIDAN NDOMBA",           phones:["+255787917283","+255756858986"]},
+  {sn:595,name:"EDITHA FRANK ULIZA",             phones:["+255756863026"]},
+  {sn:596,name:"KAYOMBO, WILLIAM CYPRIAN",       phones:["+255756873945"]},
+  {sn:597,name:"PRONETH MTEY THEOBALD",          phones:["+255756878987"]},
+  {sn:598,name:"POKIGWA MWAKALINGA",             phones:["+255756970737"]},
+  {sn:599,name:"DUNCAN ANYELWISYE MWASIPU",      phones:["+255787073866","+255756977499"]},
+  {sn:600,name:"HAPPY LAZARO SWALO",             phones:["+255757015680"]},
+  {sn:601,name:"JANE CLAUDIO MZELELA",           phones:["+255757035028"]},
+  {sn:602,name:"CATHERINE JAPHET SANGA",         phones:["+255757087847"]},
+  {sn:603,name:"ISHUMAEL JONATHAN NDUMIWE",      phones:["+255766575572","+255757135406"]},
+  {sn:604,name:"DAUD EDWARD",                    phones:["+255787166396","+255757159965"]},
+  {sn:605,name:"MWANAHAMIS JUMA MWANYIKA",       phones:["+255757196142"]},
+  {sn:606,name:"KIMWAGA, FRANK PAUL",            phones:["+255755968569","+255757266207"]},
+  {sn:607,name:"ALEX ANDALWISYE MWABULILI",      phones:["+255757288888"]},
+  {sn:608,name:"EDNA BIIKA JOSIAH",              phones:["+255757294604"]},
+  {sn:609,name:"ELIZABETH FELIX KIWELU",         phones:["+255757295283"]},
+  {sn:610,name:"MPANDAKILIMA, DESTELA DOMINIC",  phones:["+255757301706"]},
+  {sn:611,name:"LIBENANGA ALLY SAIDI",           phones:["+255757310047"]},
+  {sn:612,name:"SIBONIKE ANOSISYE KYEJO",        phones:["+255757353413"]},
+  {sn:613,name:"ALICK GODWELL SICHONE",          phones:["+255757366761"]},
+  {sn:614,name:"NCHIMBI, JACOB EMMANUEL",        phones:["+255757377239"]},
+  {sn:615,name:"GODFREY RASHID MWAMAKULA",       phones:["+255757418343"]},
+  {sn:616,name:"MOTELA PETER KINGA",             phones:["+255757490305"]},
+  {sn:617,name:"CHARLES NGONYA BANGU",           phones:["+255757495553"]},
+  {sn:618,name:"ROBERT PETER BOMAN",             phones:["+255757516268"]},
+  {sn:619,name:"TABITHA MARTIN MWASONGWE",       phones:["+255757552330"]},
+  {sn:620,name:"GETRUDA NKUNWE MWAKAJILEKE",     phones:["+255757598347"]},
+  {sn:621,name:"ISKAKA MICHAEL MWAISUMO",        phones:["+25576488548","+255757602454"]},
+  {sn:622,name:"SADJUSTICE SAD SILUBONDE",       phones:["+255757616980"]},
+  {sn:623,name:"DAVID ANDREW MLAWA",             phones:["+255786872173","+255757617121"]},
+  {sn:624,name:"EPHRAIM DAUDI MWAKILA",          phones:["+255757636074"]},
+  {sn:625,name:"JOHN SALAMONI TILIA",            phones:["+25584409074","+255757691433"]},
+  {sn:626,name:"FREEDOM YUDAH MWAINUNU",         phones:["+255757711164"]},
+];
+
+// ── STORAGE ───────────────────────────────────────────────────────
+const STORE = 'calvin_calls_v1';
+let calledMap = {}, notesMap = {};
+try {
+  const s = JSON.parse(localStorage.getItem(STORE) || '{}');
+  calledMap = s.called || {};
+  notesMap  = s.notes  || {};
+} catch(e) {}
+function save() { localStorage.setItem(STORE, JSON.stringify({called:calledMap, notes:notesMap})); }
+
+// ── STATE ─────────────────────────────────────────────────────────
+let currentFilter = 'all', currentSearch = '';
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  document.getElementById('f-' + f).classList.add('active');
+  renderList();
+}
+
+function getFiltered() {
+  let items = PEOPLE;
+  if (currentFilter === 'uncalled') items = items.filter(p => !calledMap[p.sn]);
+  else if (currentFilter === 'called') items = items.filter(p => !!calledMap[p.sn]);
+  if (currentSearch) items = items.filter(p =>
+    p.name.toLowerCase().includes(currentSearch) ||
+    p.phones.some(ph => ph.includes(currentSearch))
+  );
+  return items;
+}
+
+// ── PROGRESS ─────────────────────────────────────────────────────
+function updateProgress() {
+  const total = PEOPLE.length;
+  const done  = PEOPLE.filter(p => calledMap[p.sn]).length;
+  const pct   = total > 0 ? done / total * 100 : 0;
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progLabel').textContent = done + ' / ' + total + ' called';
+  // Update filter button labels
+  const uncalled = PEOPLE.filter(p => !calledMap[p.sn]).length;
+  document.getElementById('f-all').textContent      = 'All (' + total + ')';
+  document.getElementById('f-uncalled').textContent = 'Not Called (' + uncalled + ')';
+  document.getElementById('f-called').textContent   = '✓ Called (' + done + ')';
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function renderList() {
+  const items = getFiltered();
+  const list  = document.getElementById('peopleList');
+  document.getElementById('countTxt').textContent =
+    items.length === PEOPLE.length
+      ? 'Showing all ' + PEOPLE.length + ' people'
+      : items.length + ' of ' + PEOPLE.length + ' people';
+
+  if (!items.length) {
+    list.innerHTML = '<div class="no-results">No one found.</div>';
+    return;
+  }
+
+  let html = '';
+  items.forEach(p => {
+    const called = !!calledMap[p.sn];
+    const note   = notesMap[p.sn] || '';
+
+    const phoneBtns = p.phones.length
+      ? p.phones.map((num, i) =>
+          `<a class="num-btn ${i > 0 ? 'alt' : ''}" href="tel:${num}">📞 ${num}</a>`
+        ).join('')
+      : '<span class="no-phone">No number recorded</span>';
+
+    html += `
+    <div class="person-card ${called ? 'called' : ''}" id="card-${p.sn}">
+      <div class="card-top">
+        <div class="sn-name">
+          <span class="sn">${p.sn}</span>
+          <span class="person-name">${p.name}</span>
+        </div>
+        ${called ? '<span class="called-badge">✓ called</span>' : ''}
+      </div>
+      <div class="num-row">${phoneBtns}</div>
+      <div class="note-row">
+        <textarea class="note-input" id="note-${p.sn}" rows="1"
+          placeholder="Note… e.g. no answer, callback 3pm, wrong number"
+          onchange="saveNote(${p.sn})"
+          oninput="autoResize(this)">${note}</textarea>
+        <button class="mark-btn ${called ? 'marked' : ''}" id="mark-${p.sn}"
+          onclick="toggleCalled(${p.sn})">
+          ${called ? '✓ Called' : 'Mark Called'}
+        </button>
+      </div>
+    </div>`;
+  });
+
+  list.innerHTML = html;
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+// ── MARK CALLED ───────────────────────────────────────────────────
+function toggleCalled(sn) {
+  const already = !!calledMap[sn];
+  if (already) delete calledMap[sn];
+  else calledMap[sn] = new Date().toISOString();
+  save();
+
+  const nowCalled = !!calledMap[sn];
+  const card = document.getElementById('card-' + sn);
+  const btn  = document.getElementById('mark-' + sn);
+
+  if (card) {
+    card.className = 'person-card' + (nowCalled ? ' called' : '');
+    const top = card.querySelector('.card-top');
+    const existing = top.querySelector('.called-badge');
+    if (nowCalled && !existing) {
+      const b = document.createElement('span');
+      b.className = 'called-badge';
+      b.textContent = '✓ called';
+      top.appendChild(b);
+    } else if (!nowCalled && existing) {
+      existing.remove();
+    }
+  }
+  if (btn) {
+    btn.textContent = nowCalled ? '✓ Called' : 'Mark Called';
+    btn.className   = 'mark-btn' + (nowCalled ? ' marked' : '');
+  }
+  updateProgress();
+}
+
+// ── SAVE NOTE ─────────────────────────────────────────────────────
+function saveNote(sn) {
+  const el  = document.getElementById('note-' + sn);
+  if (!el) return;
+  const txt = el.value.trim();
+  if (txt) notesMap[sn] = txt;
+  else delete notesMap[sn];
+  save();
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────
+function onSearch() {
+  currentSearch = document.getElementById('searchInput').value.toLowerCase().trim();
+  document.getElementById('clearBtn').style.display = currentSearch ? 'block' : 'none';
+  renderList();
+}
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  currentSearch = '';
+  document.getElementById('clearBtn').style.display = 'none';
+  renderList();
+}
+
+// ── EXPORT CSV ────────────────────────────────────────────────────
+function exportCSV() {
+  const lines = ['SN,Name,Phones,Called,Time,Note'];
+  PEOPLE.forEach(p => {
+    const c  = calledMap[p.sn];
+    const n  = (notesMap[p.sn] || '').replace(/,/g, ';');
+    const ph = p.phones.join(' / ');
+    lines.push(`${p.sn},"${p.name}","${ph}","${c ? 'Yes' : 'No'}","${c || ''}","${n}"`);
+  });
+  const blob = new Blob([lines.join('\n')], {type: 'text/csv'});
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = 'calvin_calls_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+}
+
+// ── SERVICE WORKER ────────────────────────────────────────────────
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+// ── INIT ─────────────────────────────────────────────────────────
+renderList();
+updateProgress();
+</script>
+</body>
+</html>
